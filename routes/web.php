@@ -5,15 +5,20 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PeminjamanController;
 use App\Http\Controllers\AdminController;
 use App\Models\Barang;
+use Illuminate\Support\Facades\Auth;
 
-// --- LOGIN & LOGOUT ---
+// ==========================================
+//          --- LOGIN & LOGOUT ---
+// ==========================================
 Route::get('/', [AuthController::class, 'showLogin'])->name('login');
 Route::get('/login', [AuthController::class, 'showLogin']);
 Route::post('/proses-login', [AuthController::class, 'login'])->name('login.proses');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 
-// --- KHUSUS USER (SISWA) ---
+// ==========================================
+//      --- KHUSUS USER (SISWA) ---
+// ==========================================
 Route::middleware(['auth'])->group(function () {
 
     // Dashboard Siswa
@@ -22,17 +27,21 @@ Route::middleware(['auth'])->group(function () {
         return view('dashboard', compact('barangs'));
     })->name('dashboard');
 
-    // Keranjang
+    // Keranjang (Tambah & Hapus Item)
     Route::get('/tambah-keranjang/{id}', [PeminjamanController::class, 'tambahKeranjang']);
     Route::get('/hapus-keranjang/{id}', [PeminjamanController::class, 'hapusKeranjang']);
 
-    // Checkout & Riwayat Pesanan Siswa
+    // Checkout (Sekarang Bertindak Sebagai Endpoint API JSON)
     Route::post('/checkout', [PeminjamanController::class, 'checkout'])->name('checkout');
+    
+    // Halaman Riwayat Pesanan Siswa
     Route::get('/pesanan', [PeminjamanController::class, 'index'])->name('pesanan.index');
 });
 
 
-// --- KHUSUS ADMIN ---
+// ==========================================
+//         --- KHUSUS ADMIN ---
+// ==========================================
 Route::middleware(['auth'])->group(function () {
 
     // Gunakan pengecekan manual di dalam route jika middleware 'admin' belum dibuat
@@ -46,8 +55,10 @@ Route::middleware(['auth'])->group(function () {
     // Route aksi Approve & Reject
     Route::post('/admin/approve/{id}', [AdminController::class, 'approve'])->name('admin.approve');
     Route::post('/admin/reject/{id}', [AdminController::class, 'reject'])->name('admin.reject');
+    
     // Rute untuk melihat halaman daftar barang yang sedang dipinjam
     Route::get('/admin/sedang-dipinjam', [AdminController::class, 'sedangDipinjam'])->name('admin.dipinjam');
+    
     // Rute aksi untuk memproses pengembalian barang
     Route::post('/admin/kembalikan/{id}', [AdminController::class, 'kembalikan'])->name('admin.kembalikan');
 });

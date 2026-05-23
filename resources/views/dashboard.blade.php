@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Peminjaman Barang SMK Negeri 1 Denpasar</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
 
@@ -286,65 +287,69 @@
                         </div>
                     @endif
 
-                    <div class="space-y-6">
-                        <div class="bg-[#f0f7ff] rounded-[24px] p-6 border border-blue-50">
-                            <p class="text-[10px] font-bold text-blue-900 uppercase mb-4 tracking-widest">Item Terpilih:</p>
-                            @if(session('keranjang') && count(session('keranjang')) > 0)
-                                @foreach(session('keranjang') as $id => $details)
-                                    <div class="flex justify-between items-center bg-white p-4 rounded-2xl mb-3 shadow-sm">
-                                        <span class="text-gray-700 font-bold text-xs">{{ $details['nama'] }}</span>
-                                        <a href="/hapus-keranjang/{{ $id }}" class="text-red-400 hover:text-red-600 transition">
-                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
-                                        </a>
-                                    </div>
-                                @endforeach
-                            @else
-                                <p class="text-sm text-gray-400 italic text-center py-4">Keranjang masih kosong.</p>
-                            @endif
-                        </div>
+                    <form id="formCheckoutAPI">
+    @csrf 
 
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Tgl Pinjam</label>
-                                <input type="date" name="tgl_pinjam" value="{{ old('tgl_pinjam') }}" required class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Jam Pinjam</label>
-                                <input type="time" name="jam_pinjam" value="{{ old('jam_pinjam') }}" required class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Tgl Kembali</label>
-                                <input type="date" name="tgl_kembali" value="{{ old('tgl_kembali') }}" required class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Jam Kembali</label>
-                                <input type="time" name="jam_kembali" value="{{ old('jam_kembali') }}" required class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Tujuan Peminjaman</label>
-                            <textarea name="keperluan" rows="3" placeholder="Jelaskan tujuan peminjaman Anda..." required 
-                                class="w-full bg-[#f8f9fc] rounded-[24px] p-5 text-xs outline-none resize-none mt-1">{{ old('keperluan') }}</textarea>
-                        </div>
+    <div class="space-y-6">
+        <div class="bg-[#f0f7ff] rounded-[24px] p-6 border border-blue-50">
+            <p class="text-[10px] font-bold text-blue-900 uppercase mb-4 tracking-widest">Item Terpilih:</p>
+            @if(session('keranjang') && count(session('keranjang')) > 0)
+                @foreach(session('keranjang') as $id => $details)
+                    <div class="flex justify-between items-center bg-white p-4 rounded-2xl mb-3 shadow-sm">
+                        <span class="text-gray-700 font-bold text-xs">{{ $details['nama'] }}</span>
+                        <a href="/hapus-keranjang/{{ $id }}" class="text-red-400 hover:text-red-600 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </a>
                     </div>
+                @endforeach
+            @else
+                <p class="text-sm text-gray-400 italic text-center py-4">Keranjang masih kosong.</p>
+            @endif
+        </div>
 
-                    <div class="mt-10 flex gap-4">
-                        <button type="button" onclick="toggleCartModal()" class="flex-1 py-4 bg-gray-50 text-gray-400 font-bold rounded-[20px]">Batal</button>
-                        <button type="submit" @if(!session('keranjang') || count(session('keranjang')) == 0) disabled @endif 
-                            class="flex-[2] py-4 bg-[#001f3f] text-white font-bold rounded-[20px] disabled:bg-gray-200 disabled:cursor-not-allowed">
-                            Kirim Permohonan
-                        </button>
-                    </div>
-                </form>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Tgl Pinjam</label>
+                <input type="date" id="api_tgl_pinjam" name="tgl_pinjam" value="{{ old('tgl_pinjam') }}" required 
+                    class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Jam Pinjam</label>
+                <input type="time" id="api_jam_pinjam" name="jam_pinjam" value="{{ old('jam_pinjam') }}" required 
+                    class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
             </div>
         </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Tgl Kembali</label>
+                <input type="date" id="api_tgl_kembali" name="tgl_kembali" value="{{ old('tgl_kembali') }}" required 
+                    class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Jam Kembali</label>
+                <input type="time" id="api_jam_kembali" name="jam_kembali" value="{{ old('jam_kembali') }}" required 
+                    class="w-full bg-[#f8f9fc] rounded-2xl p-4 text-xs outline-none mt-1">
+            </div>
+        </div>
+
+        <div>
+            <label class="text-[10px] font-bold text-gray-400 uppercase ml-2">Tujuan Peminjaman</label>
+            <textarea id="api_keperluan" name="keperluan" rows="3" placeholder="Jelaskan tujuan peminjaman Anda..." required 
+                class="w-full bg-[#f8f9fc] rounded-[24px] p-5 text-xs outline-none resize-none mt-1">{{ old('keperluan') }}</textarea>
+        </div>
+
+        <div class="mt-10 flex gap-4">
+            <button type="button" onclick="toggleCartModal()" class="flex-1 py-4 bg-gray-50 text-gray-400 font-bold rounded-[20px]">Batal</button>
+            <button type="button" onclick="eksekusiCheckoutAPI()" @if(!session('keranjang') || count(session('keranjang')) == 0) disabled @endif 
+                class="flex-[2] py-4 bg-[#001f3f] text-white font-bold rounded-[20px] disabled:bg-gray-200 disabled:cursor-not-allowed">
+                Kirim Permohonan
+            </button>
+        </div>
     </div>
+</form>
 
     <script>
     // CEK JUMLAH ITEM DI SESSION (Diteruskan dari Backend ke JS)
@@ -421,6 +426,82 @@
             }
         }, 3000);
     @endif
+
+  function eksekusiCheckoutAPI() {
+    const hostAsli = window.location.origin;
+
+    // Kumpulkan elemen inputan
+    const tglPinjam = document.getElementById('api_tgl_pinjam').value;
+    const jamPinjam = document.getElementById('api_jam_pinjam').value;
+    const tglKembali = document.getElementById('api_tgl_kembali').value;
+    const jamKembali = document.getElementById('api_jam_kembali').value;
+    const keperluan = document.getElementById('api_keperluan').value;
+
+    // Cek apakah ada kolom yang lupa diisi siswa
+    if (!tglPinjam || !jamPinjam || !tglKembali || !jamKembali || !keperluan) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Isian Belum Lengkap',
+            text: 'Harap isi semua kolom tanggal, jam, dan tujuan pinjam!',
+            confirmButtonColor: '#001f3f'
+        });
+        return; 
+    }
+
+    const dataPaket = {
+        tgl_pinjam: tglPinjam,
+        jam_pinjam: jamPinjam,
+        tgl_kembali: tglKembali,
+        jam_kembali: jamKembali,
+        keperluan: keperluan
+    };
+
+    // Tembak backend via AJAX Fetch secara silent
+    fetch(`${hostAsli}/checkout`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value 
+        },
+        body: JSON.stringify(dataPaket)
+    })
+    .then(function(response) {
+        return response.json();
+    })
+    .then(function(hasil) {
+        if (hasil.status === 'success') {
+            // SweetAlert2 Sukses (Centang Hijau)
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil Meminjam!',
+                text: hasil.message,
+                confirmButtonColor: '#001f3f', 
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = "/pesanan"; 
+                }
+            });
+        } else {
+            // Menangkap balasan error JSON 1 hari dari Laravel dan memunculkan pop-up Silang Merah
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal Memproses',
+                text: hasil.message,
+                confirmButtonColor: '#001f3f',
+            });
+        }
+    })
+    .catch(function(error) {
+        console.error("Terjadi kendala jaringan:", error);
+        Swal.fire({
+            icon: 'error',
+            title: 'Sistem Error',
+            text: 'Gagal terhubung ke server backend.',
+            confirmButtonColor: '#001f3f',
+        });
+    });
+}
 </script>
 </body>
 </html>

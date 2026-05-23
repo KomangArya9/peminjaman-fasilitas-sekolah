@@ -7,7 +7,7 @@ use App\Models\Peminjaman;
 use App\Models\DetailPeminjaman;
 use App\Models\Barang;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon; // WAJIB TAMBAHKAN INI UNTUK PENGHITUNGAN TANGGAL
+use Carbon\Carbon; // WAJIB UNTUK PENGHITUNGAN DURASI HARI
 
 class PeminjamanController extends Controller
 {
@@ -26,7 +26,7 @@ class PeminjamanController extends Controller
         $barang = Barang::findOrFail($id);
         $keranjang = session()->get('keranjang', []);
 
-        // Logika: Hanya bisa 1 barang (sesuai permintaan di Blade)
+        // Logika: Hanya bisa 1 barang di dalam keranjang
         if(count($keranjang) >= 1) {
             return redirect()->back()->with('error', 'Hanya bisa meminjam 1 barang!');
         }
@@ -51,38 +51,51 @@ class PeminjamanController extends Controller
         return redirect()->back()->with('success', 'Barang dihapus!');
     }
 
+    /**
+     * =========================================================================
+     * JALUR checkout LAMA SUDAH DIUBAH TOTAL MENJADI SISTEM RESPONS API (JSON)
+     * =========================================================================
+     * Langkah ini memastikan tidak ada bentrokan rute antara sistem lama dan baru.
+     */
     public function checkout(Request $request)
     {
-        // ================= VALIDASI PEMBATASAN HARI =================
+        // 1. Ambil data keranjang dari session
         $keranjang = session()->get('keranjang', []);
 
-        // Hitung durasi hari menggunakan Carbon
+        // Jika keranjang kosong, kembalikan respons error berformat JSON
+        if (empty($keranjang)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Gagal! Keranjang peminjaman Anda masih kosong.'
+            ], 400);
+        }
+
+        // 2. Hitung durasi hari menggunakan library Carbon
         $tglPinjam = Carbon::parse($request->tgl_pinjam);
         $tglKembali = Carbon::parse($request->tgl_kembali);
         $durasiHari = $tglPinjam->diffInDays($tglKembali);
 
+        // 3. Validasi Aturan Batas Waktu Kategori Barang
         foreach ($keranjang as $item) {
-            // Cari data barang di database untuk mengecek kategorinya
             $barang = Barang::find($item['id']);
             
             if ($barang) {
                 // Kategori 2 = Elektronik, Kategori 3 = Olahraga
                 if (in_array($barang->kategori_id, [2, 3])) {
-                    
-                    // Jika meminjam lebih dari 1 hari (misal pinjam tgl 1, balik tgl 3), blokir!
                     if ($durasiHari > 1) {
-                        return redirect()->back()
-                            ->withInput()
-                            ->with('error', 'Gagal! Untuk peralatan Elektronik dan Olahraga, batas waktu peminjaman maksimal adalah 1 hari.');
+                        // Jika melanggar aturan, kirim respons error JSON (Bukan redirect back!)
+                        return response()->json([
+                            'status' => 'error',
+                            'message' => 'Gagal! Untuk peralatan Elektronik dan Olahraga, batas waktu peminjaman maksimal adalah 1 hari.'
+                        ], 400); 
                     }
                 }
             }
         }
-        // ============================================================
 
-        // Simpan Peminjaman (Hanya dieksekusi jika lolos validasi di atas)
+        // 4. Simpan ke Tabel Peminjaman jika lolos verifikasi validasi di atas
         $pinjam = Peminjaman::create([
-            'pengguna_id' => Auth::id(),
+            'pengguna_id' => Auth::id() ?: 1, // Jika session login kosong/testing, otomatis menggunakan ID pengguna 1
             'tgl_pinjam'  => $request->tgl_pinjam,
             'jam_pinjam'  => $request->jam_pinjam,
             'tgl_kembali' => $request->tgl_kembali,
@@ -91,7 +104,7 @@ class PeminjamanController extends Controller
             'status'      => 'menunggu'
         ]);
 
-        // Simpan Detail
+        // 5. Simpan ke Tabel Detail Peminjaman
         foreach ($keranjang as $item) {
             DetailPeminjaman::create([
                 'peminjaman_id' => $pinjam->id,
@@ -100,7 +113,22 @@ class PeminjamanController extends Controller
             ]);
         }
 
+        // 6. Bersihkan data keranjang dari session setelah transaksi berhasil
         session()->forget('keranjang');
-        return redirect('/pesanan')->with('success', 'Berhasil mengirim permohonan!');
+
+        // 7. Kembalikan balasan sukses berbentuk JSON murni ke JavaScript Fetch
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Berhasil mengirim permohonan peminjaman via API!',
+            'data' => $pinjam
+        ], 201); 
+    }
+
+    /**
+     * FUNGSI checkoutAPI BISA TETAP DIBIARKAN SEBAGAI ENDPOINT CADANGAN
+     */
+    public function checkoutAPI(Request $request)
+    {
+        return $this->checkout($request);
     }
 }
