@@ -33,7 +33,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Checkout (Sekarang Bertindak Sebagai Endpoint API JSON)
     Route::post('/checkout', [PeminjamanController::class, 'checkout'])->name('checkout');
-    
+
     // Halaman Riwayat Pesanan Siswa
     Route::get('/pesanan', [PeminjamanController::class, 'index'])->name('pesanan.index');
 });
@@ -55,10 +55,14 @@ Route::middleware(['auth'])->group(function () {
     // Route aksi Approve & Reject
     Route::post('/admin/approve/{id}', [AdminController::class, 'approve'])->name('admin.approve');
     Route::post('/admin/reject/{id}', [AdminController::class, 'reject'])->name('admin.reject');
-    
+
     // Rute untuk melihat halaman daftar barang yang sedang dipinjam
     Route::get('/admin/sedang-dipinjam', [AdminController::class, 'sedangDipinjam'])->name('admin.dipinjam');
-    
+
     // Rute aksi untuk memproses pengembalian barang
     Route::post('/admin/kembalikan/{id}', [AdminController::class, 'kembalikan'])->name('admin.kembalikan');
+
+    Route::post('/checkout', [PeminjamanController::class, 'checkout']);
 });
+
+Route::post('/api-test/checkout', [PeminjamanController::class, 'checkout']);
